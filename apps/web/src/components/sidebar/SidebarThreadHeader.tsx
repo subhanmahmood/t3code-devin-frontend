@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { ClockIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -23,6 +23,8 @@ import {
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
   projectScope: ReactNode;
+  filterMenu?: ReactNode;
+  filterChips?: ReactNode;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
@@ -42,6 +44,8 @@ export interface SidebarThreadHeaderProps {
 export function SidebarThreadHeader({
   hasProjects,
   projectScope,
+  filterMenu,
+  filterChips,
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
@@ -59,63 +63,101 @@ export function SidebarThreadHeader({
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
   const newThreadLabel = newThreadShortcutLabel
-    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
-    : gt`New thread`;
+    ? gt`New session (${{ shortcut: newThreadShortcutLabel }})`
+    : gt`New session`;
 
   return (
-    <div className="isolate flex items-center gap-1">
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
-        <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-        <SidebarSearchInput
-          inputRef={searchInputRef}
-          query={searchQuery}
-          onQueryChange={onSearchQueryChange}
-          onFocus={onSearchFocus}
-          onKeyDown={onSearchKeyDown}
-          isSearching={isSearching}
-          resultKeys={searchResultKeys}
-          highlight={searchHighlight}
-        />
-        {isSearching ? (
-          <Button
+    <div className="isolate flex flex-col gap-2">
+      <SharedTooltipTrigger
+        side="right"
+        render={
+          <button
             type="button"
-            size="icon-micro"
-            variant="ghost-muted"
-            className="shrink-0"
-            aria-label={gt`Clear thread search`}
-            onClick={() => {
-              onClearSearch();
-              searchInputRef.current?.focus();
-            }}
-          >
-            <XIcon className="size-3" />
-          </Button>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 items-center">
-        {hasProjects ? projectScope : null}
-        <SidebarHeaderIconButton
-          label={gt`New thread`}
-          tooltip={
-            showNewThreadInProjectHint ? (
-              <span className="flex flex-col gap-0.5">
-                <span>{newThreadLabel}</span>
-                <span className="text-muted-foreground">
-                  {newThreadInProjectShortcutLabel
-                    ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                    : gt`New thread in current project: Shift+click`}
-                </span>
+            aria-label={gt`New thread`}
+            disabled={newThreadDisabled}
+            onClick={onNewThread}
+            className="group/new-session flex h-8 not-pointer-fine:h-10 w-full cursor-pointer items-center gap-2 rounded-md bg-sidebar-row-active px-2.5 text-left font-medium text-sidebar-foreground text-sm outline-none hover:bg-sidebar-control-surface focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 dark:hover:bg-accent"
+          />
+        }
+        label={
+          showNewThreadInProjectHint ? (
+            <span className="flex flex-col gap-0.5">
+              <span>{newThreadLabel}</span>
+              <span className="text-muted-foreground">
+                {newThreadInProjectShortcutLabel
+                  ? gt`New session in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                  : gt`New session in current project: Shift+click`}
               </span>
-            ) : (
-              newThreadLabel
-            )
-          }
-          disabled={newThreadDisabled}
-          onClick={onNewThread}
+            </span>
+          ) : (
+            newThreadLabel
+          )
+        }
+      >
+        <PlusIcon aria-hidden className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+        <span className="min-w-0 flex-1 truncate">{gt`New session`}</span>
+        {newThreadShortcutLabel ? (
+          <span
+            aria-hidden
+            className="shrink-0 font-normal text-secondary-label text-xs opacity-0 transition-opacity group-hover/new-session:opacity-100"
+          >
+            {newThreadShortcutLabel}
+          </span>
+        ) : null}
+      </SharedTooltipTrigger>
+      {/* Reads as the list's heading until it is focused or holds a search. */}
+      <div className="flex items-center gap-0.5 pl-2.5">
+        <div
+          className="group/session-search relative flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md text-sidebar-muted-foreground text-sm focus-within:bg-sidebar-row-hover focus-within:px-2 focus-within:text-sidebar-foreground data-searching:bg-sidebar-row-hover data-searching:px-2 data-searching:text-sidebar-foreground"
+          data-searching={isSearching || undefined}
         >
-          <SquarePenIcon />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center gap-2 text-sidebar-muted-foreground group-focus-within/session-search:hidden group-data-searching/session-search:hidden"
+          >
+            <ClockIcon className="size-3.5 shrink-0" />
+            {gt({ context: "heading over the list of recent sessions" })`Recent`}
+          </span>
+          <SearchIcon className="hidden size-3.5 shrink-0 text-(--sidebar-icon-color) group-focus-within/session-search:block group-data-searching/session-search:block" />
+          {/* Kept in the page while it reads as a heading, so the search shortcut can focus it. */}
+          <span className="flex min-w-0 flex-1 opacity-0 group-focus-within/session-search:opacity-100 group-data-searching/session-search:opacity-100">
+            <SidebarSearchInput
+              inputRef={searchInputRef}
+              query={searchQuery}
+              onQueryChange={onSearchQueryChange}
+              onFocus={onSearchFocus}
+              onKeyDown={onSearchKeyDown}
+              isSearching={isSearching}
+              resultKeys={searchResultKeys}
+              highlight={searchHighlight}
+            />
+          </span>
+          {isSearching ? (
+            <Button
+              type="button"
+              size="icon-micro"
+              variant="ghost-muted"
+              className="shrink-0"
+              aria-label={gt`Clear thread search`}
+              onClick={() => {
+                onClearSearch();
+                searchInputRef.current?.focus();
+              }}
+            >
+              <XIcon className="size-3" />
+            </Button>
+          ) : null}
+        </div>
+        <SidebarHeaderIconButton
+          label={gt`Search threads`}
+          onClick={() => searchInputRef.current?.focus()}
+        >
+          <SearchIcon />
         </SidebarHeaderIconButton>
+        {filterMenu}
+        {hasProjects ? projectScope : null}
       </div>
+      {filterChips}
     </div>
   );
 }
@@ -149,7 +191,7 @@ function SidebarSearchInput({
       onChange={(event) => props.onQueryChange(event.currentTarget.value)}
       onFocus={props.onFocus}
       onKeyDown={props.onKeyDown}
-      placeholder={gt({ context: "search field placeholder" })`Search`}
+      placeholder={gt`Search sessions`}
       aria-label={gt`Search threads`}
       role="combobox"
       aria-autocomplete="list"

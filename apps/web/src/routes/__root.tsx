@@ -1,6 +1,8 @@
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import { reportClientError } from "~/lib/clientErrorReporting";
 import type { ServerLifecycleWelcomePayload } from "@t3tools/contracts/server";
+import { BotsCoordinator } from "../components/bots/BotsCoordinator";
+import { DeployCoordinator } from "../components/deploys/DeployCoordinator";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   Outlet,
@@ -222,6 +224,8 @@ function RootRouteBranch() {
       <ThreadHandoffDialogHost />
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
+      <DeployCoordinator />
+      <BotsCoordinator />
       <ConnectDeviceApprovalCoordinator />
       {isElectron ? <DesktopHostRequestNotice /> : null}
       <AddProjectToMachineDialogHost />

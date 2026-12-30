@@ -98,6 +98,8 @@ import {
 } from "lucide-react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { Skeleton } from "../ui/skeleton";
+import { DiffStatLabel } from "./DiffStatLabel";
+import { turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import { ExpandedImagePreview } from "./ExpandedImagePreview";
 import {
   CHAT_TIMELINE_ANCHOR_OFFSET,
@@ -1523,6 +1525,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onReplyToResponse,
     listRef,
     timestampFormat,
+    turnDiffSummaries,
     routeThreadKey,
     threadRef: citationThreadRef,
     readAloudEnabled: readAloudSettings.provider !== "off",
@@ -2421,9 +2424,11 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
+  const checkpoint = ctx.turnDiffSummaries.findLast((summary) => summary.runId === row.runId);
+  const changed = checkpoint === undefined ? null : turnChanges(checkpoint).totals;
 
   return (
-    <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
+    <div className="group/timeline-row pb-1 pe-0.5 pt-1">
       <div className="relative flex items-center gap-1">
         <WorkDisclosure
           expanded={row.expanded}
@@ -2432,6 +2437,14 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           agents={row.agents}
           label={error ? `${row.label} · ${error}` : row.label}
         />
+        {changed !== null && changed.additions + changed.deletions > 0 ? (
+          <DiffStatLabel
+            additions={changed.additions}
+            deletions={changed.deletions}
+            layout="inline"
+            className="shrink-0 text-xs"
+          />
+        ) : null}
         <TimelineRowTimestamp
           createdAt={row.createdAt}
           timestampFormat={ctx.timestampFormat}
@@ -2452,7 +2465,7 @@ function AttemptFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "at
   const Chevron = row.expanded ? ChevronDownIcon : ChevronRightIcon;
 
   return (
-    <div className="border-b border-border/60 pb-1 pe-0.5">
+    <div className="pb-1 pe-0.5">
       <button
         type="button"
         aria-expanded={row.expanded}
@@ -2462,7 +2475,7 @@ function AttemptFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "at
         aria-busy={loading}
         aria-label={error ? undefined : row.label}
         aria-describedby={error ? undefined : reasonId}
-        className="flex w-full cursor-pointer select-none flex-wrap items-center gap-x-2.5 rounded-md p-1 text-start text-sm leading-relaxed text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="flex w-full cursor-pointer select-none flex-wrap items-center gap-x-2.5 rounded-md p-1 text-start text-sm leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         <span className="flex min-w-0 items-center gap-1 wrap-anywhere">
           {row.label}

@@ -1,4 +1,9 @@
-import { shouldPasteToFocusComposer, shouldRedirectInputToComposer } from "./composerFocusRedirect";
+import {
+  pasteTextToFocusComposer,
+  shouldPasteToFocusComposer,
+  shouldRedirectInputToComposer,
+} from "./composerFocusRedirect";
+import { citationTakesTyping } from "./citeTyping";
 import { isPasteAsTextShortcut } from "@t3tools/client-runtime/text-paste";
 import { useEffect, useRef } from "react";
 import { isMacPlatform } from "../../lib/utils";
@@ -37,6 +42,8 @@ export function usePasteToFocusComposer(
       if (isCommandPaletteOpen(view) || isInSideChatPane(event.target)) return;
       if (getTerminalFocusOwner(view.document) !== null || isPreviewFocused(view.document)) return;
       if (composerRef.current?.isModelPickerOpen()) return;
+      // Highlighted reply text takes the paste as its citation's comment.
+      if (pasteTextToFocusComposer(event) !== null && citationTakesTyping(view.document)) return;
       const clipboardData = event.clipboardData;
       if (clipboardData === null || !shouldPasteToFocusComposer(event)) return;
       if (

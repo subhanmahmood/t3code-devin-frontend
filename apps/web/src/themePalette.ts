@@ -844,6 +844,8 @@ export function applyThemeColorPreview(
   setThemePreviewAppearance(appearance);
 }
 
+const FIXED_PALETTE: boolean = true;
+
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {
   if (typeof document === "undefined") return;
 
@@ -851,7 +853,9 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
   if (!root?.style) return;
 
   setThemePreviewAppearance(null);
-  const palette = getThemeDefinition(theme);
+  // This frontend paints its own palette (devin.css). A chosen theme still decides light or dark,
+  // through resolveThemeAppearance, but its colors, CSS and wallpaper are not applied.
+  const palette = FIXED_PALETTE ? null : getThemeDefinition(theme);
   setAppliedThemeSyntax(palette?.syntax);
   applyThemeCss(palette?.css);
   applyThemeBackground(palette?.id);

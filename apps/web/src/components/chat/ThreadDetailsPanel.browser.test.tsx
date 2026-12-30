@@ -1,7 +1,7 @@
 import "~/index.css";
 
 import { RegistryContext } from "@effect/atom-react";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { AuthSourceControlWriteScope, type AuthSessionState } from "@t3tools/contracts/auth";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -302,7 +302,12 @@ function setup(input: {
       )
     : null;
   state.commitHook = Promise.withResolvers();
-  useRightPanelStore.setState({ threadPanelVisibilityByThreadKey: {} });
+  // The details card starts closed in this frontend.
+  useRightPanelStore.setState({
+    threadPanelVisibilityByThreadKey: {
+      [scopedThreadKey(threadRef)]: { inlineOpen: true, popoverOpen: false },
+    },
+  });
   const anchor = document.createElement("div");
   document.body.append(anchor);
   return {

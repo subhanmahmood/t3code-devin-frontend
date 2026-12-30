@@ -2,8 +2,9 @@ import "./i18n/initializeI18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
-import "@fontsource-variable/inter";
+import "./interFont.css";
 import "./index.css";
+import "./devin.css";
 
 import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
 import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";

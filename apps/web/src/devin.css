@@ -1,0 +1,348 @@
+/*
+ * The Devin-style look. Loaded after index.css and kept outside cascade layers, so it wins over
+ * both the base tokens and Tailwind utilities. Geometry hooks come from data attributes on the
+ * shell (AppSidebarLayout), the sidebar, the composer and the timeline.
+ */
+
+:root {
+  --shell: #f3f3f2;
+  --shell-border: #e3e3e1;
+  --rail-active: #e6e6e4;
+  --rail-icon: #6b6b68;
+  --attention: #d9690a;
+  --app-rail-width: 52px;
+  --app-frame-inset: 6px;
+  --app-frame-radius: 10px;
+
+  --background: #fdfdfc;
+  --foreground: #1c1c1b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --surface-raised: #ffffff;
+  --primary: #1f1f1e;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f2;
+  --secondary-foreground: #2b2b2a;
+  --muted: #f4f4f2;
+  --muted-foreground: #6b6b68;
+  --placeholder: #767673;
+  --accent: #efefed;
+  --accent-foreground: var(--foreground);
+  --message-surface: #f1f1ef;
+  --message-action: #1f1f1e;
+  --message-action-foreground: #ffffff;
+  --message-action-hover: #3a3a38;
+  --border: #e6e6e3;
+  --input: #d9d9d6;
+  --ring: #3b82c4;
+  --info: #2f80d8;
+  --info-foreground: #1f6bbd;
+  --success: #17a862;
+  --success-foreground: #0f7d47;
+  --sidebar: #f9f9f8;
+  --sidebar-row-hover: #f0f0ee;
+  --sidebar-row-active: #e9e9e7;
+  --sidebar-row-selected: #efefed;
+  --sidebar-control-surface: #ededeb;
+  --composer-tray: #f1f1ef;
+  --composer-field: #ffffff;
+  --composer-line: #dededb;
+  --link: #1c6f9e;
+}
+
+:root.dark {
+  --shell: #0f0f0f;
+  --shell-border: #1f1f1f;
+  --rail-active: #1f1f1f;
+  --rail-icon: #8c8c8c;
+  --attention: #f08a3c;
+
+  --background: #141414;
+  --foreground: #ededed;
+  --card: #1b1b1b;
+  --popover: #1f1f1f;
+  --surface-raised: #1b1b1b;
+  --primary: #e6e6e6;
+  --primary-foreground: #141414;
+  --secondary: #202020;
+  --secondary-foreground: #ededed;
+  --muted: #1c1c1c;
+  --muted-foreground: #a3a3a3;
+  --placeholder: #8f8f8f;
+  --accent: #242424;
+  --message-surface: #1f1f1f;
+  --message-action: #e6e6e6;
+  --message-action-foreground: #141414;
+  --message-action-hover: #ffffff;
+  --border: #262626;
+  --input: #333333;
+  --ring: #5aa2dd;
+  --info: #3d94e8;
+  --info-foreground: #62aef2;
+  --success: #22c071;
+  --success-foreground: #3ed58a;
+  --sidebar: #141414;
+  --sidebar-row-hover: #1b1b1b;
+  --sidebar-row-active: #222222;
+  --sidebar-row-selected: #1e1e1e;
+  --sidebar-control-surface: #202020;
+  --composer-tray: #1e1e1e;
+  --composer-field: #292929;
+  --composer-line: #3a3a3a;
+  --link: #5cb3dc;
+  --code-background: #191919;
+  --terminal-background: #141414;
+}
+
+/* index.css gives the sidebar its own palette; take the app's instead. */
+[data-app-sidebar] {
+  --background: #fdfdfc;
+  --foreground: #1c1c1b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --accent: #efefed;
+  --accent-foreground: var(--foreground);
+  --muted: #f4f4f2;
+  --muted-foreground: #6b6b68;
+  --border: #e6e6e3;
+  --input: #d9d9d6;
+  --sidebar: #f9f9f8;
+  --sidebar-foreground: #1c1c1b;
+  --sidebar-muted-foreground: #6b6b68;
+  --sidebar-control-surface: #ededeb;
+  --sidebar-row-hover: #f0f0ee;
+  --sidebar-row-active: #e9e9e7;
+  --sidebar-row-selected: #efefed;
+  --sidebar-border: var(--shell-border);
+  --secondary-label: #74746f;
+}
+
+.dark [data-app-sidebar] {
+  --background: #141414;
+  --foreground: #ededed;
+  --card: #1b1b1b;
+  --accent: #242424;
+  --muted: #1c1c1c;
+  --muted-foreground: #a3a3a3;
+  --border: #262626;
+  --input: #333333;
+  --sidebar: #141414;
+  --sidebar-foreground: #ededed;
+  --sidebar-muted-foreground: #a3a3a3;
+  --sidebar-control-surface: #202020;
+  --sidebar-row-hover: #1b1b1b;
+  --sidebar-row-active: #222222;
+  --sidebar-row-selected: #1e1e1e;
+  --sidebar-border: var(--shell-border);
+  --secondary-label: #8f8f8f;
+}
+
+/* ---------- Shell ---------- */
+
+[data-app-shell] {
+  background: var(--shell);
+  /* Both are measured from the frame's own edge, not the window's. */
+  --workspace-controls-left: var(--workspace-controls-left-inset);
+}
+
+[data-app-rail] {
+  padding-top: 0.75rem;
+}
+
+/* The native window buttons sit on the rail, so it widens to hold them and starts below. */
+[data-app-shell][data-mac-window-buttons] {
+  --app-rail-width: calc(var(--desktop-window-controls-inset, 90px) - 14px);
+}
+[data-app-shell][data-mac-window-buttons] [data-app-rail] {
+  padding-top: calc(var(--workspace-topbar-height) - 4px);
+}
+
+@media (min-width: 48rem) {
+  [data-app-frame] {
+    margin: var(--app-frame-inset) var(--app-frame-inset) var(--app-frame-inset) 0;
+    border: 1px solid var(--shell-border);
+    border-radius: var(--app-frame-radius);
+    /* Clips without making a stacking context or a containing block, so layers above the app
+       (the embedded browser, sheets) keep their order. */
+    overflow: clip;
+  }
+
+  /* Controls placed against the window, not the frame, step in by the frame's edge. */
+  html:not(.wco) [data-app-shell] {
+    --workspace-controls-top: calc(var(--app-frame-inset) + 1px);
+    --workspace-controls-right: calc(
+      env(safe-area-inset-right) + 0.75rem + var(--app-frame-inset) + 1px
+    );
+  }
+  .wco [data-app-frame] {
+    margin-top: 0;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
+[data-app-frame] [data-slot="sidebar-inset"] {
+  height: 100%;
+}
+
+/* The sidebar lives in the frame, so it slides out under the frame's edge. */
+[data-app-frame] [data-slot="sidebar-container"] {
+  position: absolute;
+  height: 100%;
+}
+[data-app-frame] [data-slot="sidebar-restore-edge"] {
+  position: absolute;
+}
+[data-app-frame] [data-slot="sidebar-container"][data-app-sidebar] {
+  border-color: var(--shell-border);
+}
+
+@keyframes session-glyph-wedge {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+[data-session-glyph-wedge] {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-session-glyph-wedge] {
+    animation: session-glyph-wedge 1.2s linear infinite;
+  }
+}
+
+/* ---------- Composer ---------- */
+
+/* The field is one solid surface. On a new session it sits in a tray that also holds the
+   machine, workspace and branch row. */
+html [data-slot="composer-shell"] {
+  --chat-composer-glass-surface: var(--composer-tray);
+  --chat-composer-outline: var(--composer-line);
+  --chat-composer-highlight: transparent;
+  --glass-opacity: 100%;
+}
+[data-slot="composer-host"],
+[data-slot="composer-host"]::before,
+[data-slot="composer-shell"]::before,
+[data-chat-composer-main-surface] {
+  border-radius: 1.125rem;
+}
+:root:not(.dark) [data-slot="composer-shell"]:not([data-context-row]) {
+  --chat-composer-glass-surface: var(--composer-field);
+}
+[data-draft-project-trigger] {
+  border-color: transparent !important;
+  text-decoration: none !important;
+}
+/* On the card itself, not the host, whose box also holds the tray below the card. */
+:root:not(.dark) [data-slot="composer-host"] {
+  box-shadow: none;
+}
+:root:not(.dark) [data-chat-composer-main-surface] {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+/* The tray is as wide as the card and starts under it, so it only shows below the card, around
+   the machine, workspace and branch row. */
+[data-slot="composer-shell"][data-context-row] [data-slot="composer-host"] {
+  --chat-composer-glass-surface: var(--composer-field);
+}
+[data-slot="composer-shell"][data-context-row] [data-slot="composer-context-strip"] {
+  margin-top: -1.125rem;
+  padding: 1.5rem 0.625rem 0.5rem;
+  border-radius: 0 0 1.125rem 1.125rem;
+  background: var(--composer-tray);
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--composer-line) 45%, transparent);
+}
+
+/* ---------- Conversation ---------- */
+
+.chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])) {
+  color: var(--link);
+}
+
+/* ---------- Type ---------- */
+
+/* Inter's alternate 1, spurred G, square punctuation and square quotes. Code opts out through
+   Tailwind's base styles. */
+body {
+  font-feature-settings: "cv01", "cv10", "ss07", "ss08";
+}
+
+.chat-markdown p,
+.chat-markdown ul,
+.chat-markdown ol,
+.chat-markdown blockquote,
+.composer-tiptap ul,
+.composer-tiptap ol {
+  margin-block: 0.5rem;
+}
+.chat-markdown pre,
+.chat-markdown .chat-markdown-table-container {
+  margin-block: 1rem 0.5rem;
+}
+
+:is(.chat-markdown, .composer-tiptap) :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1rem 0.25rem;
+}
+:is(.chat-markdown, .composer-tiptap) h1 {
+  font-size: 1.1875rem;
+  line-height: 1.6875rem;
+}
+:is(.chat-markdown, .composer-tiptap) h2 {
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+}
+:is(.chat-markdown, .composer-tiptap) h3 {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+:is(.chat-markdown, .composer-tiptap) h4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+:is(.chat-markdown, .composer-tiptap) :is(h5, h6) {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+:is(.chat-markdown, .composer-tiptap) > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+
+.chat-markdown li {
+  padding-block: 0.125rem;
+}
+.chat-markdown li + li {
+  margin-top: 0.125rem;
+}
+.chat-markdown li > :is(ul, ol) {
+  margin-block: 0.125rem 0;
+}
+.chat-markdown strong {
+  font-weight: 600;
+}
+.chat-markdown :not(pre) > code {
+  padding: 0 3px;
+  font-size: calc(1em - 1px);
+  font-weight: 500;
+}
+
+/* The first and last block add no space, whatever they are. */
+:is(.chat-markdown, .composer-tiptap) > :first-child {
+  margin-top: 0;
+}
+:is(.chat-markdown, .composer-tiptap) > :last-child {
+  margin-bottom: 0;
+}
+
+code,
+pre {
+  letter-spacing: 0;
+}

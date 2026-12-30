@@ -260,8 +260,8 @@ export function createSidebarSortingStrategy(input: {
       if (!block.includes(item) && !emptied) groups[item.section].push(item);
     }
     const scale =
-      slimHeight !== undefined ? slimHeight / 36 : (headerScale ?? (cardHeight ?? 82) / 82);
-    cardHeight ??= 82 * scale;
+      slimHeight !== undefined ? slimHeight / 36 : (headerScale ?? (cardHeight ?? 68) / 68);
+    cardHeight ??= 68 * scale;
     slimHeight ??= 36 * scale;
     const group = groups[target.section];
     const order = target.section === "settled" ? input.settledOrder : target.rows;

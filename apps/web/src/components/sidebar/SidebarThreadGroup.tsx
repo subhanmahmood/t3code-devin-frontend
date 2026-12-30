@@ -58,9 +58,10 @@ import {
   SIDEBAR_SORTABLE_DRAG_DISABLED,
   SIDEBAR_SORTABLE_DRAG_ENABLED,
   SnoozeWakeLabel,
-  TopStatusIcon,
   resolveThreadStatusPresentation,
+  sessionGlyphState,
 } from "./SidebarThreadRow";
+import { SessionStatusGlyph } from "../shell/SessionStatusGlyph";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -354,7 +355,8 @@ export function SidebarThreadGroup(props: {
         props.tint &&
           cn(
             "isolate before:absolute before:inset-x-0 before:top-1 before:bottom-0 before:-z-10 before:rounded-t-md",
-            collapsed && "before:rounded-b-md",
+            // Collapsed, the open thread's row still shows below and carries the tint on.
+            collapsed && !active && "before:rounded-b-md",
             projectIconTintClassName(props.tint),
           ),
         dragging && "z-20 rounded-md bg-sidebar shadow-lg",
@@ -401,7 +403,7 @@ export function SidebarThreadGroup(props: {
         <ChevronDownIcon
           className={cn("size-3 shrink-0 text-icon-muted", collapsed && "-rotate-90")}
         />
-        {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" /> : null}
+        {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-3.5 shrink-0" /> : null}
         <SharedTooltipTrigger
           render={
             <span
@@ -440,12 +442,9 @@ export function SidebarThreadGroup(props: {
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >
-          {status ? (
+          {headingStatus && status ? (
             <>
-              <TopStatusIcon
-                icon={status.icon}
-                className={status.icon === "waiting" ? "text-info-foreground" : status.className}
-              />
+              <SessionStatusGlyph state={sessionGlyphState(headingStatus.status, status.icon)} />
               <span className="sr-only">{status.label}</span>
             </>
           ) : (

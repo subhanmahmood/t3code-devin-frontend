@@ -6,7 +6,6 @@ import {
   findStepFromShortcut,
   isUseSelectionForFindShortcut,
   resolveChatShortcutCommand,
-  resolveShortcutCommand,
   type ShortcutMatchContext,
 } from "../../keybindings";
 import { isEditableFocused } from "../../lib/editableFocus";
@@ -28,6 +27,7 @@ import {
   threadFindTakesEscape,
   TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR,
 } from "./composerFocusRedirect";
+import { citationTakesTyping } from "./citeTyping";
 import { COMPOSER_SHORTCUT_COMMANDS, composerShortcutCommands } from "./composerShortcuts";
 
 /** Returning false lets the key through, except for cycling while a terminal owns focus. */
@@ -244,14 +244,9 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
 
     if (!inSideChatPane && shouldTypeToFocusComposer(event)) {
       const shortcutContext = getShortcutContext();
-      const claimsCiteSelection =
-        (event.view?.document ?? document).querySelector(
-          '[data-assistant-cite-action="enabled"]',
-        ) !== null &&
-        resolveShortcutCommand(event, keybindings, { context: shortcutContext }) ===
-          "chat.citeSelection";
+      // The selection's own handler cites it with this text as the comment.
+      if (citationTakesTyping(doc)) return;
       if (
-        !claimsCiteSelection &&
         !shortcutContext.terminalFocus &&
         !shortcutContext.previewFocus &&
         !shortcutContext.modelPickerOpen &&

@@ -39,7 +39,7 @@ export function WorkLogBlock({
 export function WorkLogList({ children }: { children: ReactNode }) {
   return (
     <GroupedRows value>
-      <div className="flex min-w-0 flex-col ps-4">{children}</div>
+      <div className="ms-2.5 flex min-w-0 flex-col border-border border-s ps-2.5">{children}</div>
     </GroupedRows>
   );
 }
@@ -71,7 +71,7 @@ function WorkLogLine({
     <div
       {...(beside ? {} : lineProps)}
       className={cn(
-        "flex min-h-6 min-w-0 gap-1.5 text-sm leading-relaxed select-none [&_*]:select-none",
+        "flex min-h-6 min-w-0 gap-1.5 text-sm leading-5 select-none [&_*]:select-none",
         wrapLabel ? "items-start" : "items-center",
         !beside && toggleRing,
       )}

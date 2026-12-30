@@ -70,6 +70,7 @@ import {
 import { foldSearchQuery, rankMessageMatches } from "@t3tools/shared/paletteSearch";
 import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindStore";
 import {
+  resolveThreadProviderStack,
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
@@ -80,6 +81,12 @@ import {
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
+import { useSidebarThreadFilterStore } from "../sidebarThreadFilterStore";
+import { filterSidebarThreads, sidebarThreadFilterCount } from "./sidebar/sidebarThreadFilter";
+import {
+  SidebarThreadFilterChips,
+  SidebarThreadFilterMenu,
+} from "./sidebar/SidebarThreadFilterMenu";
 
 import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
 import {
@@ -224,6 +231,7 @@ import {
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
   resolveSidebarReorderableThreadKeys,
+  resolveThreadLastVisitedAt,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
   shouldNavigateAfterThreadPark,
@@ -274,6 +282,8 @@ import {
 } from "./sidebar/SidebarThreadGroup";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+import { BotSessionsHiddenNote } from "./bots/BotSessionsHiddenNote";
+import { useWithoutBotSessions } from "./bots/useBots";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -1237,10 +1247,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
   const allThreads = useQuietThreadShells(isSearchingThreads);
-  const threads =
+  const threads = useWithoutBotSessions(
     excludedEnvironmentIds.size === 0
       ? allThreads
-      : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
+      : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId)),
+  );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -1254,6 +1265,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+  const sidebarThreadFilter = useSidebarThreadFilterStore((state) => state.filter);
+  const threadLastVisitedAtById = useUiStateStore((store) => store.threadLastVisitedAtById);
+  const threadAgentEntry = (thread: EnvironmentThreadShell) =>
+    providerEntriesByEnvironment
+      .get(thread.environmentId)
+      ?.get(resolveThreadProviderStack(thread).at(-1) ?? thread.providerInstanceId) ?? null;
+  const sidebarAgentOptions = [
+    ...new Map(
+      listedThreads.flatMap((thread) => {
+        const entry = threadAgentEntry(thread);
+        return entry === null
+          ? []
+          : [[entry.driverKind, { kind: entry.driverKind, entry }] as const];
+      }),
+    ).values(),
+  ].toSorted((a, b) => a.entry.displayName.localeCompare(b.entry.displayName));
+  const filteredThreads = filterSidebarThreads(listedThreads, sidebarThreadFilter, {
+    // oxlint-disable-next-line react/purity -- The Updated filter samples the clock when the list changes; the compiler recomputes it only then.
+    now: Date.now(),
+    keyOf: threadShellKey,
+    lastVisitedAtOf: (thread) =>
+      resolveThreadLastVisitedAt(
+        thread.lastVisitedAt,
+        threadLastVisitedAtById[threadShellKey(thread)],
+      ),
+    agentOf: (thread) => threadAgentEntry(thread)?.driverKind ?? null,
+    keepKey: routeRowThreadKey,
+  });
+  const sidebarFilterHidesAll =
+    sidebarThreadFilterCount(sidebarThreadFilter) > 0 &&
+    listedThreads.length > 0 &&
+    filteredThreads.length === 0;
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
   const routeKeyInPlace = routeDraftThread?.promotedTo != null;
@@ -1518,7 +1561,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: listedThreads,
+    threads: filteredThreads,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -3763,7 +3806,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       void handleNewThread(readNewThreadProjectRef(scopedProjectRef));
       return;
     }
-    if (event?.shiftKey || canReuseCurrentProject) {
+    if (
+      // The new session page picks the project, so the button opens it directly. The folder
+      // sidebar has no current project to start from.
+      !boringSidebarEnabled ||
+      event?.shiftKey ||
+      canReuseCurrentProject
+    ) {
       if (isMobile) setOpenMobile(false);
       // With no current or open project, such as when every project is archived, pick one.
       void startNewThreadFromContext({
@@ -3835,11 +3884,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onOpenAddProject={openAddProjectCommandPalette}
                 />
               }
+              filterMenu={<SidebarThreadFilterMenu agentOptions={sidebarAgentOptions} />}
+              filterChips={
+                <SidebarThreadFilterChips
+                  agentOptions={sidebarAgentOptions}
+                  hidesAll={sidebarFilterHidesAll}
+                />
+              }
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
               newThreadShortcutLabel={newThreadShortcutLabel}
               newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={!canReuseCurrentProject}
+              showNewThreadInProjectHint={boringSidebarEnabled && !canReuseCurrentProject}
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
               onSearchQueryChange={changeThreadSearch}
@@ -4104,7 +4160,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 dragState.targetGroup !== null
                               : null
                           }
-                          activeGroup={outline?.active}
                           groupTint={
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }
@@ -4510,6 +4565,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <BotSessionsHiddenNote />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );

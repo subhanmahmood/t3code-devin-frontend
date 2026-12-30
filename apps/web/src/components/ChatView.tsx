@@ -48,6 +48,8 @@ import { useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
+import { SessionArtifactsRail } from "./chat/SessionArtifactsRail";
+import { SessionStatusLine } from "./chat/SessionStatusLine";
 import { THREAD_FIND_BAR_RESERVED_HEIGHT } from "./chat/ThreadFindBar";
 import { useUsageLimitRecoveryBannerItem } from "./chat/UsageLimitRecoveryBanner";
 import {
@@ -264,6 +266,7 @@ import {
   threadHandoffSendBlockReason,
   useThreadHandoffBannerItem,
 } from "./chat/ThreadHandoffBanner";
+import { BotThreadStrip } from "./bots/BotHeaderStrip";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
@@ -373,6 +376,7 @@ import {
 } from "../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
+import { NewSessionStashList } from "./chat/NewSessionStashList";
 import {
   buildComposerPromptHistoryEntries,
   type ComposerPromptHistory,
@@ -2902,6 +2906,7 @@ export default function ChatView(props: ChatViewProps) {
     : null;
   const {
     activateRightPanelSurfaceStable,
+    addActivitySurfaceStable,
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
@@ -3977,8 +3982,32 @@ export default function ChatView(props: ChatViewProps) {
       .join(" · ") || null;
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, guest messages awaiting you, then your queued messages.
+  const awaitingUserKind =
+    activePendingApproval !== null
+      ? ("approval" as const)
+      : activePendingUserInput !== null || activeThreadShell?.hasPendingUserInput === true
+        ? ("input" as const)
+        : null;
+  const sessionStatusLine =
+    isServerThread &&
+    serverProjection !== null &&
+    activeLatestRun !== null &&
+    (!isWorking || awaitingUserKind !== null) &&
+    !hasThreadNow &&
+    !threadDetailLoading &&
+    !showProviderSubagentBar &&
+    threadStatusLine === null &&
+    missingWorkspace === null &&
+    !hasQueuedTurns ? (
+      <SessionStatusLine
+        agentName={selectedProviderEntry?.displayName ?? gt`The agent`}
+        runStatus={activeLatestRun.status}
+        awaiting={awaitingUserKind}
+      />
+    ) : null;
   const timelineFooter =
     !mergeBackPending &&
+    sessionStatusLine === null &&
     !hasThreadNow &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
@@ -3995,6 +4024,7 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
         {threadStatusLine}
+        {sessionStatusLine}
         {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
           <GuestPendingMessages
             threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
@@ -4241,7 +4271,7 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
-              activeThreadTitle={activeThread.title}
+              activeThreadTitle={isServerThread ? activeThread.title : gt`New session`}
               activeThreadLinkOrigin={
                 activeThreadShell?.linkOrigin == null
                   ? null
@@ -4262,6 +4292,13 @@ export default function ChatView(props: ChatViewProps) {
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
             />
           </header>
+        )}
+        {embedded || !activeThread ? null : (
+          <BotThreadStrip
+            environmentId={activeThread.environmentId}
+            threadId={activeThread.id}
+            projectId={activeThread.projectId}
+          />
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
@@ -4343,15 +4380,8 @@ export default function ChatView(props: ChatViewProps) {
                   isWorking={isWorking}
                   runlessWorkActive={runlessWorkStartedAt !== null}
                   isCompacting={isCompacting}
-                  awaitingUser={
-                    activePendingApproval !== null
-                      ? "approval"
-                      : activePendingUserInput !== null ||
-                          // A secret request has no runtime request; the shell carries it.
-                          activeThreadShell?.hasPendingUserInput === true
-                        ? "input"
-                        : null
-                  }
+                  // A secret request has no runtime request; the shell carries it.
+                  awaitingUser={awaitingUserKind}
                   awaitingRequestId={
                     activePendingApproval?.requestId ?? activePendingUserInput?.requestId ?? null
                   }
@@ -4472,7 +4502,7 @@ export default function ChatView(props: ChatViewProps) {
                     <div className="absolute inset-x-0 bottom-full">
                       <div
                         // The dictation level pill floats in the same spot, so the headline steps up for it.
-                        className="pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
+                        className="pb-6 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
                         style={
                           forceExpandedMobileComposer
                             ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
@@ -4788,6 +4818,12 @@ export default function ChatView(props: ChatViewProps) {
                           </div>
                         </div>
                       </ComposerSurface.Shell>
+                      {isDraftHeroState && composerBannerItems.length === 0 ? (
+                        // Out of flow, like the headline, so the list never moves the centered composer.
+                        <div className="absolute inset-x-0 top-full pt-4 [@media(max-height:34rem)]:static">
+                          <NewSessionStashList composerRef={composerRef} />
+                        </div>
+                      ) : null}
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.
@@ -4908,6 +4944,24 @@ export default function ChatView(props: ChatViewProps) {
               </>
             )}
           </ThreadFindCanvas>
+          {isServerThread && !embedded && !rightPanelOpen ? (
+            <SessionArtifactsRail
+              changes={null}
+              linkedCount={visiblePullRequestCount}
+              subagentsRunning={(activeThreadShell?.runningSubagentCount ?? 0) > 0}
+              onOpenActivity={addActivitySurfaceStable}
+              onOpenChanges={diffAvailable ? addDiffSurfaceStable : undefined}
+              onOpenFiles={activeProject !== null ? addFilesSurfaceStable : undefined}
+              onOpenTerminal={
+                activeProject !== null && canOperateTerminal ? addTerminalSurfaceStable : undefined
+              }
+              onOpenBrowser={
+                canOperatePreview && browserAvailable ? createBrowserSurfaceStable : undefined
+              }
+              onOpenLinked={linkedItemsSurfaceAvailable ? addPullRequestsSurfaceStable : undefined}
+              onOpenSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
+            />
+          ) : null}
         </div>
 
         {embedded ? null : (
@@ -4995,6 +5049,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
+          onAddActivity={isServerThread ? addActivitySurfaceStable : undefined}
           onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}

@@ -156,3 +156,11 @@ export function shouldPasteToFocusComposer(event: ClipboardEvent): boolean {
   const { files, folders, unreadyImages } = splitTransferredFiles(clipboardData);
   return files.length > 0 || folders.length > 0 || unreadyImages > 0;
 }
+
+/** Plain text a paste would put in the composer, or null when it carries files or none. */
+export function pasteTextToFocusComposer(event: ClipboardEvent): string | null {
+  if (!event.clipboardData || event.clipboardData.files.length > 0) return null;
+  if (!shouldRedirectInputToComposer(event)) return null;
+  const text = event.clipboardData.getData("text/plain");
+  return text.length > 0 ? text : null;
+}

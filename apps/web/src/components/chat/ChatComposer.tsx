@@ -138,7 +138,11 @@ import {
   extendReplacementRangeForTrailingSpace,
   replaceTextRange,
 } from "../../composer-logic";
-import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
+import {
+  DEFAULT_COMPOSER_PLACEHOLDER,
+  FOLLOW_UP_COMPOSER_PLACEHOLDER,
+  RUNNING_COMPOSER_PLACEHOLDER,
+} from "../../composerPlaceholder";
 import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
 import {
@@ -170,6 +174,7 @@ import {
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
 import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
+import type { PromptStashEntry } from "../../promptStashStore";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
@@ -474,6 +479,10 @@ export interface ChatComposerHandle {
   openModelPicker: () => void;
   stepReasoningEffort: (direction: 1 | -1) => void;
   toggleModelPicker: () => void;
+  /** Loads a stashed prompt into this composer and takes it out of the stash. */
+  restoreStashEntry: (entry: PromptStashEntry) => void;
+  deleteStashEntry: (entry: PromptStashEntry) => void;
+  toggleStashMenu: () => void;
   openControl: (command: KeybindingCommand) => void;
   isModelPickerOpen: () => boolean;
   isVoiceInputActive: () => boolean;
@@ -4756,6 +4765,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           });
         }
       },
+      restoreStashEntry: (entry) => void restoreStashEntryStable(entry),
+      deleteStashEntry: (entry) => deleteStashEntryStable(entry),
+      toggleStashMenu: () => toggleStashMenuStable(),
       toggleModelPicker: () => {
         if (isComposerModelPickerOpen) {
           setIsComposerModelPickerOpen(false);
@@ -5032,6 +5044,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onRemoveFile={removeComposerFileFromDraft}
       />
     ) : null;
+  const stashShortcutLabel = shortcutLabelForCommand(keybindings, "composer.stash", {
+    context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },
+  });
   const composerAttachButton =
     showComposerAttachAction && !speechInput.freezesEditor ? (
       <ComposerAttachButton
@@ -5162,12 +5177,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             </ComposerBanner.Attachment>
           ) : null}
         </ComposerBanner.Column>
-        <ComposerStashBadge
-          count={stashQueue.length}
-          menuOpen={isStashMenuOpen}
-          pulseKey={stashPulseKey}
-          onToggleMenu={toggleStashMenuStable}
-        />
       </ComposerBanner.Dock>
       {showComposerAttachAction && !speechInput.freezesEditor ? (
         <ComposerAttachInput
@@ -5300,13 +5309,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     environmentId={environmentId}
                     composerFormRef={composerFormRef}
                     entries={stashQueue}
-                    stashShortcutLabel={shortcutLabelForCommand(keybindings, "composer.stash", {
-                      context: {
-                        terminalFocus: false,
-                        terminalOpen,
-                        modelPickerOpen: false,
-                      },
-                    })}
+                    stashShortcutLabel={stashShortcutLabel}
                     onRestore={restoreStashEntryStable}
                     onDelete={deleteStashEntryStable}
                     onClose={closeStashMenu}
@@ -5425,7 +5428,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : (offeredPromptSuggestion ??
+                                m(
+                                  phase === "running"
+                                    ? RUNNING_COMPOSER_PLACEHOLDER
+                                    : activeThreadRuns.length > 0
+                                      ? FOLLOW_UP_COMPOSER_PLACEHOLDER
+                                      : DEFAULT_COMPOSER_PLACEHOLDER,
+                                ))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (
@@ -5525,7 +5535,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {composerAttachButton || stashQueue.length > 0 ? (
+                  <div className="me-2 flex items-center gap-0.5">
+                    {composerAttachButton}
+                    <ComposerStashBadge
+                      count={stashQueue.length}
+                      menuOpen={isStashMenuOpen}
+                      pulseKey={stashPulseKey}
+                      shortcutLabel={stashShortcutLabel}
+                      onToggleMenu={toggleStashMenuStable}
+                    />
+                  </div>
+                ) : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

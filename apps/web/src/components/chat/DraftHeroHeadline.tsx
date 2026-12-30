@@ -8,8 +8,8 @@ import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
+import { ChevronDownIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -42,6 +42,7 @@ import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
+import { T3Wordmark } from "../T3Wordmark";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
 import { useSortedProjectGroups } from "../CommandPaletteLookups";
 import { useVirtualizedCombobox, VirtualizedComboboxList } from "../VirtualizedComboboxList";
@@ -57,7 +58,6 @@ import { Tooltip, TooltipPopup, TooltipScrollDismissArea, TooltipTrigger } from 
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
-import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
 
 const ADD_PROJECT_VALUE = "add-project";
@@ -248,31 +248,41 @@ export function DraftHeroHeadline({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
-      {hasResolvedProject && !isScratchDraft ? (
-        <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
-          {projectSelector}
-        </DraftHeroProjectHeading>
-      ) : (
-        <h1 className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl">
-          {isScratchDraft ? (
-            <T>What should we work on?</T>
-          ) : canChooseProject ? (
-            <T>
-              <Var>{projectSelector}</Var> to start
-            </T>
-          ) : (
-            <T>Add a project to start</T>
+    <div className="flex w-full flex-col gap-2 px-1.5">
+      <h1 className="sr-only">
+        {isScratchDraft ? (
+          <T>What should we work on?</T>
+        ) : hasResolvedProject ? (
+          <T>What should we build?</T>
+        ) : canChooseProject ? (
+          <T>Choose a project to start</T>
+        ) : (
+          <T>Add a project to start</T>
+        )}
+      </h1>
+      <div className="flex w-full min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <span
+          aria-hidden
+          className="flex shrink-0 items-baseline gap-2 font-medium text-3xl text-foreground leading-none tracking-tight [@media(max-height:28rem)]:hidden"
+        >
+          <T3Wordmark className="h-[1cap] w-auto shrink-0" />
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+          <span>{"Code"}</span>
+        </span>
+        <div className="flex min-w-0 max-w-full items-center gap-3 text-base text-foreground">
+          <span className="flex min-w-0 items-center gap-2">
+            {activeProject && !isScratchDraft ? (
+              <ProjectFavicon project={activeProject} className="size-4 shrink-0" />
+            ) : null}
+            {projectSelector}
+          </span>
+          {scratchWorkspaceRoot === null || isScratchDraft ? null : (
+            <span className="shrink-0 text-muted-foreground text-sm">{orStartWithoutProject}</span>
           )}
-        </h1>
-      )}
-      {scratchWorkspaceRoot === null ? null : (
-        <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
-          {isScratchDraft ? projectSelector : orStartWithoutProject}
-        </p>
-      )}
+        </div>
+      </div>
       {groupName === null || !sendsToGroup ? null : (
-        <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
+        <p className="flex max-w-full items-center gap-1.5 text-muted-foreground text-sm">
           <ListTreeIcon aria-hidden className="size-4 shrink-0" />
           <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
         </p>
@@ -431,7 +441,10 @@ function DraftHeroProjectPicker({
             />
           }
         >
-          <DraftProjectName value={triggerLabel} singleLine />
+          <span className="flex min-w-0 items-center gap-1">
+            <DraftProjectName value={triggerLabel} singleLine />
+            <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+          </span>
         </TooltipTrigger>
         {resolvedProjectTitle && !isScratchDraft ? (
           <TooltipPopup side="top" dir={textDirection(resolvedProjectTitle)}>
@@ -440,7 +453,7 @@ function DraftHeroProjectPicker({
         ) : null}
       </Tooltip>
       <ComboboxPopup
-        align="center"
+        align="end"
         className="w-72 overflow-hidden"
         render={<TooltipScrollDismissArea holdPositionOnExit />}
       >

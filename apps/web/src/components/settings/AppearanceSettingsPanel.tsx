@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
-import { msg, useGT, useMessages, type Msg } from "gt-react";
+import { T, msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
   DEFAULT_UNIFIED_SETTINGS,
@@ -172,6 +172,12 @@ export function AppearanceSettingsPanel() {
             themeHalves={themeHalves}
             onImportOpenChange={setIsImportThemeOpen}
           />
+          <p className="mt-3 px-1 text-muted-foreground text-xs">
+            <T>
+              This frontend has its own light and dark colors. A theme picked here decides which of
+              the two shows; its colors apply when you switch back to the bundled frontend.
+            </T>
+          </p>
         </div>
       </SettingsSection>
 

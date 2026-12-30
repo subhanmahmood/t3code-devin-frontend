@@ -33,6 +33,8 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { AssistantSelectionMenu } from "./AssistantSelectionMenu";
 import { usePortalContainer } from "../ui/portal-container";
+import { startCitationTyping, type CitationTyping } from "./citeTyping";
+import { pasteTextToFocusComposer, shouldTypeToFocusComposer } from "./composerFocusRedirect";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
 
 export function AssistantSelectionToolbar({
@@ -73,7 +75,68 @@ export function AssistantSelectionToolbar({
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
+  const tooLong =
+    selection !== null && selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
+  const dismiss = () => {
+    actionsRef.current?.cancel();
+    setSelection(null);
+  };
+  const cite = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (!selection || tooLong) return false;
+    let { sourceAnchor } = selection;
+    // Keyboard activation reports detail 0. Keep the editor clear of a tapping finger.
+    if (
+      event &&
+      event.detail > 0 &&
+      !("pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "touch")
+    ) {
+      const source = sourceAnchor.source.getBoundingClientRect();
+      sourceAnchor = {
+        ...sourceAnchor,
+        clickedAt: { x: event.clientX - source.left, y: event.clientY - source.top },
+      };
+    }
+    if (!onCite?.(selection.citation, sourceAnchor)) return false;
+    view.getSelection()?.removeAllRanges();
+    dismiss();
+    return true;
+  };
+  const typingRef = useRef<CitationTyping | null>(null);
+  /** Cites the selection with `text` as the start of its comment. */
+  const citeWithText = (text: string): void => {
+    if (!cite()) {
+      // Nothing can be cited right now, so the next key goes to the composer as usual.
+      dismiss();
+      return;
+    }
+    typingRef.current = startCitationTyping(view.document, text, () => {
+      typingRef.current = null;
+    });
+  };
+  const handlePaste = useEffectEvent((event: ClipboardEvent) => {
+    const typing = typingRef.current;
+    const text = typing
+      ? (event.clipboardData?.getData("text/plain") ?? "")
+      : selection && onCite && !tooLong
+        ? pasteTextToFocusComposer(event)
+        : null;
+    if (!text) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (typing) typing.text += text;
+    else citeWithText(text);
+  });
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const typing = typingRef.current;
+    if (typing) {
+      if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.length === 1) typing.text += event.key;
+      else if (event.key === "Backspace") typing.text = typing.text.slice(0, -1);
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const toolbar = toolbarRef.current;
     if (!toolbar || event.isComposing || event.defaultPrevented) return;
     const citeButton = citeButtonRef.current;
@@ -90,6 +153,12 @@ export function AssistantSelectionToolbar({
         event.preventDefault();
         event.stopPropagation();
         citeButton.click();
+        return;
+      }
+      if (shouldTypeToFocusComposer(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        citeWithText(event.key);
         return;
       }
     }
@@ -207,10 +276,14 @@ export function AssistantSelectionToolbar({
     });
     actionsRef.current = actions;
     // Cite belongs to whichever visible timeline owns the selection; Tab stays foreground-only.
-    if (!hiddenThread) view.document.addEventListener("keydown", handleKeyDown, true);
+    if (!hiddenThread) {
+      view.document.addEventListener("keydown", handleKeyDown, true);
+      view.document.addEventListener("paste", handlePaste, true);
+    }
     view.document.addEventListener("selectionchange", actions.selectionChanged);
     return () => {
       view.document.removeEventListener("keydown", handleKeyDown, true);
+      view.document.removeEventListener("paste", handlePaste, true);
       view.document.removeEventListener("selectionchange", actions.selectionChanged);
       actions.dispose();
       actionsRef.current = null;
@@ -218,29 +291,6 @@ export function AssistantSelectionToolbar({
   }, [hiddenThread, threadRef, view, viewport]);
 
   if (!selection) return null;
-  const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
-  const dismiss = () => {
-    actionsRef.current?.cancel();
-    setSelection(null);
-  };
-  const cite = (event: MouseEvent<HTMLButtonElement>) => {
-    let { sourceAnchor } = selection;
-    // Keyboard activation reports detail 0. Keep the editor clear of a tapping finger.
-    if (
-      event.detail > 0 &&
-      !("pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "touch")
-    ) {
-      const source = sourceAnchor.source.getBoundingClientRect();
-      sourceAnchor = {
-        ...sourceAnchor,
-        clickedAt: { x: event.clientX - source.left, y: event.clientY - source.top },
-      };
-    }
-    if (tooLong || !onCite?.(selection.citation, sourceAnchor)) return false;
-    view.getSelection()?.removeAllRanges();
-    dismiss();
-    return true;
-  };
   const askInSideChat = () => {
     if (tooLong || !onAskInSideChat?.(selection.citation)) return;
     view.getSelection()?.removeAllRanges();

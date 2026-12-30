@@ -62,6 +62,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  ActivityIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -1787,6 +1788,16 @@ function OpenCommandPaletteDialog(props: {
       activeThread.pendingBackgroundTasks.some((task) => task.kind === "subagent") ||
       (activeThread.runningSubagentCount ?? 0) > 0 ||
       activeThreadHasSubagents;
+    actionItems.push({
+      kind: "action",
+      value: "action:open-thread-activity",
+      searchTerms: ["activity", "work log", "commands", "steps", "panel"],
+      title: gt`Show activity`,
+      icon: <ActivityIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "activity");
+      },
+    });
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",

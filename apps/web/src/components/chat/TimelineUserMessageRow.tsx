@@ -54,6 +54,7 @@ import {
   Redo2Icon,
   PencilIcon,
   LinkIcon,
+  UserRoundIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
@@ -433,6 +434,7 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
   const item = row.projectedItem?.item;
   const modelSwitch = item?.type === "user_message" ? item.modelSwitch : undefined;
   const note = useModelSwitchNote(ctx.activeThreadEnvironmentId, modelSwitch);
+  const { attribution } = resolveUserMessagePresentation(row.message);
   const specialRow =
     ctx.workflowOpening?.messageId === row.message.id ? (
       <WorkflowOpeningBlock
@@ -457,10 +459,22 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
           {specialRow}
           {note ? <div className="flex justify-end pe-1 pt-1">{note}</div> : null}
         </>
-      ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
+      ) : attribution === "automation" ? (
         <AutomationMessageRow row={row} note={note} />
+      ) : attribution === null && !row.groupedWithPrevious ? (
+        <div className="relative sm:pe-10">
+          <UserTimelineRow row={row} note={note} />
+          <span
+            aria-hidden
+            className="absolute end-0 top-1.5 hidden size-7 items-center justify-center rounded-full bg-secondary text-muted-foreground ring-1 ring-border ring-inset sm:flex"
+          >
+            <UserRoundIcon className="size-3.5" />
+          </span>
+        </div>
       ) : (
-        <UserTimelineRow row={row} note={note} />
+        <div className={cn(attribution === null && "sm:pe-10")}>
+          <UserTimelineRow row={row} note={note} />
+        </div>
       )}
     </>
   );
@@ -1229,7 +1243,7 @@ function UserTimelineRow({
       ) : null}
       <div
         className={cn(
-          "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
+          "relative min-w-0 max-w-[80%] rounded-2xl rounded-tr-md text-message-foreground",
           (mediaAboveText || filesAboveText || row.groupedWithPrevious) && "rounded-tr-md",
           row.groupedWithNext && "rounded-br-md",
           BUBBLE_CHIP_CLASS_NAME,

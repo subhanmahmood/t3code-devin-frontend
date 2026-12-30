@@ -50,7 +50,9 @@ export function useEnvironmentStageLabel(): string {
 export function useSidebarStageBackdropVariant(
   mode: EnvironmentIdentificationMode,
 ): SidebarStageBackdropVariant | null {
-  return resolveSidebarStageBackdropVariant(useEnvironmentStageLabel(), mode);
+  const stageLabel = useEnvironmentStageLabel();
+  // This look has no channel artwork; only a theme of artwork someone picked outright is drawn.
+  return mode === "artwork" ? null : resolveSidebarStageBackdropVariant(stageLabel, mode);
 }
 
 export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdropVariant }) {

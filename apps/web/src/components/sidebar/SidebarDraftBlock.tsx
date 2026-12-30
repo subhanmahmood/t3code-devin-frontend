@@ -65,7 +65,7 @@ function draftCardHeightRem(layout: SidebarRowLayout): number {
     titleLine,
     reservesWrappedTitle: titleWraps && (titleLine === "top" || layout.keepLines.length > 0),
   });
-  return Math.max(threadCardHeight, 60 / 16);
+  return Math.max(threadCardHeight, 48 / 16);
 }
 
 const EMPTY_COMPOSER_PARTS = {
@@ -219,7 +219,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     onDiscard(draftId);
   };
   return (
-    <li className="list-none py-0.5">
+    <li className="list-none py-px">
       <div
         role="button"
         tabIndex={0}
@@ -240,7 +240,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
         onKeyDown={handleKeyDown}
       >
         <div
-          className="relative z-10 h-(--sidebar-card-height) px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)"
+          className="relative z-10 h-(--sidebar-card-height) px-(--sidebar-row-content-inset) py-1"
           style={{ "--sidebar-card-height": props.cardHeight } as CSSProperties}
         >
           <div className="flex h-5 min-w-0 items-center gap-1.5">
@@ -285,7 +285,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
             </span>
           </div>
           <div
-            className="mt-0.5 truncate text-start text-sm font-medium text-foreground/90"
+            className="mt-0.5 truncate text-start text-sm text-foreground/90"
             dir={markdownProseDirection(preview)}
           >
             {preview}
